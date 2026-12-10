@@ -299,7 +299,9 @@ class BitbucketClient:
             params["target.branch"] = target_branch
         if trigger_type:
             params["trigger_type"] = trigger_type
-        resp = self._client.get(f"/repositories/{workspace}/{repo_slug}/pipelines", params=params)
+        params["sort"] = "-created_on"
+        # Without the trailing slash Bitbucket ignores the filters.
+        resp = self._client.get(f"/repositories/{workspace}/{repo_slug}/pipelines/", params=params)
         resp.raise_for_status()
         return resp.json().get("values", [])
 
@@ -346,7 +348,9 @@ class BitbucketClient:
     def get_pipeline_step_logs(self, workspace: str, repo_slug: str, pipeline_uuid: str, step_uuid: str) -> str:
         resp = self._client.get(
             f"/repositories/{workspace}/{repo_slug}/pipelines/{pipeline_uuid}/steps/{step_uuid}/log",
-            headers={"Accept": "text/plain"},
+            # text/plain is rejected with 406; the log is served via a redirect.
+            headers={"Accept": "application/octet-stream"},
+            follow_redirects=True,
         )
         resp.raise_for_status()
         return resp.text
