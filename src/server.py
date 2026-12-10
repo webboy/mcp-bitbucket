@@ -134,7 +134,7 @@ class BitbucketMcpServer:
             repo_slug: Annotated[str, Field(description="Repository slug")],
             pull_request_id: Annotated[str, Field(description="Pull request ID")],
             message: Annotated[Optional[str], Field(description="Optional merge commit message")] = None,
-            strategy: Annotated[Optional[str], Field(description="Merge strategy (merge-commit, squash, fast-forward)")] = None,
+            strategy: Annotated[Optional[str], Field(description="Merge strategy: merge_commit, squash, fast_forward, squash_fast_forward, rebase_fast_forward or rebase_merge")] = None,
         ) -> Dict[str, Any]:
             """Merge a pull request. Optionally set a commit `message` and merge `strategy`."""
             return self._safe(lambda: self.tool_merge_pull_request(workspace=workspace, repo_slug=repo_slug, pull_request_id=pull_request_id, message=message, strategy=strategy))
@@ -307,7 +307,7 @@ class BitbucketMcpServer:
             workspace: Annotated[str, Field(description="Bitbucket workspace slug")],
             repo_slug: Annotated[str, Field(description="Repository slug")],
             limit: Annotated[Optional[int], Field(description="Maximum number of pipeline runs to return.", ge=1, le=100)] = None,
-            status: Annotated[Optional[str], Field(description="Filter by pipeline status (e.g., COMPLETED, FAILED, RUNNING)")] = None,
+            status: Annotated[Optional[str], Field(description="Filter by pipeline status (e.g., PASSED, FAILED, ERROR, STOPPED, BUILDING)")] = None,
             target_branch: Annotated[Optional[str], Field(description="Filter by target branch name")] = None,
             trigger_type: Annotated[Optional[str], Field(description="Filter by trigger type (e.g., PUSH, MANUAL)")] = None,
         ) -> Dict[str, Any]:

@@ -313,7 +313,7 @@ All tools return MCP-compatible responses (text content with pretty-printed JSON
 
 | Tool | Description |
 |------|-------------|
-| `listPipelineRuns` | List pipeline runs. Filter by status (`COMPLETED`, `FAILED`, `RUNNING`), target branch, trigger type (`PUSH`, `MANUAL`), and limit. |
+| `listPipelineRuns` | List pipeline runs. Filter by status (`PASSED`, `FAILED`, `ERROR`, `STOPPED`, `BUILDING`), target branch, trigger type (`PUSH`, `MANUAL`), and limit. |
 | `getPipelineRun` | Get details for a specific pipeline run by UUID. |
 | `runPipeline` | Trigger a pipeline run for a target branch/commit with optional pipeline variables. |
 | `stopPipeline` | Stop a running pipeline by UUID. |
