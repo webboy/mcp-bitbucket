@@ -12,6 +12,13 @@ from config import BitbucketConfig
 logger = structlog.get_logger(__name__)
 
 
+def _raise_with_reason(resp: httpx.Response) -> None:
+    """Raise on 4xx/5xx with Bitbucket's error body, which raise_for_status() leaves out."""
+    if resp.is_error:
+        resp.read()
+        raise httpx.HTTPStatusError(f"{resp.status_code} {resp.reason_phrase}: {resp.text[:2000]}", request=resp.request, response=resp)
+
+
 class BitbucketClient:
     """Thin Bitbucket API client using httpx.
 
@@ -37,6 +44,7 @@ class BitbucketClient:
             timeout=timeout,
             auth=auth,
             follow_redirects=True,
+            event_hooks={"response": [_raise_with_reason]},
         )
 
     # ---------- Repository operations ----------
@@ -139,7 +147,7 @@ class BitbucketClient:
         if message:
             payload["message"] = message
         if strategy:
-            payload["merge_strategy"] = strategy
+            payload["merge_strategy"] = strategy.replace("-", "_")
         resp = self._client.post(f"/repositories/{workspace}/{repo_slug}/pullrequests/{pr_id}/merge", json=payload)
         resp.raise_for_status()
         return resp.json()
@@ -299,7 +307,9 @@ class BitbucketClient:
             params["target.branch"] = target_branch
         if trigger_type:
             params["trigger_type"] = trigger_type
-        resp = self._client.get(f"/repositories/{workspace}/{repo_slug}/pipelines", params=params)
+        params["sort"] = "-created_on"
+        # Without the trailing slash Bitbucket ignores the filters.
+        resp = self._client.get(f"/repositories/{workspace}/{repo_slug}/pipelines/", params=params)
         resp.raise_for_status()
         return resp.json().get("values", [])
 
@@ -334,7 +344,7 @@ class BitbucketClient:
         resp.raise_for_status()
 
     def list_pipeline_steps(self, workspace: str, repo_slug: str, pipeline_uuid: str) -> Any:
-        resp = self._client.get(f"/repositories/{workspace}/{repo_slug}/pipelines/{pipeline_uuid}/steps")
+        resp = self._client.get(f"/repositories/{workspace}/{repo_slug}/pipelines/{pipeline_uuid}/steps", params={"pagelen": 100})
         resp.raise_for_status()
         return resp.json().get("values", [])
 
@@ -346,7 +356,8 @@ class BitbucketClient:
     def get_pipeline_step_logs(self, workspace: str, repo_slug: str, pipeline_uuid: str, step_uuid: str) -> str:
         resp = self._client.get(
             f"/repositories/{workspace}/{repo_slug}/pipelines/{pipeline_uuid}/steps/{step_uuid}/log",
-            headers={"Accept": "text/plain"},
+            # text/plain is rejected with 406; the log is served via a redirect.
+            headers={"Accept": "application/octet-stream"},
         )
         resp.raise_for_status()
         return resp.text
